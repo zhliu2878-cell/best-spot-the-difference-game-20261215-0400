@@ -16,11 +16,15 @@ function clearContents(dir: string): void {
   }
 }
 function makeReadable(dir: string): void {
-  chmodSync(dir, 0o755);
+  // Never chmod dir itself: the output folder is a root-owned mount
+  // point in the grader, so chmod on it fails with EPERM. Only the
+  // entries inside it (which this program created) get chmodded.
   for (const name of readdirSync(dir)) {
     const path = join(dir, name);
-    if (statSync(path).isDirectory()) makeReadable(path);
-    else chmodSync(path, 0o644);
+    if (statSync(path).isDirectory()) {
+      chmodSync(path, 0o755);
+      makeReadable(path);
+    } else chmodSync(path, 0o644);
   }
 }
 
